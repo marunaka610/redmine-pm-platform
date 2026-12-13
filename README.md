@@ -24,6 +24,8 @@ AWS CDK で **ECS on EC2** 上に Redmine を構築し、既存プラグイン�
 | 06 | [ロードマップ](docs/06-roadmap.md) | フェーズ分割と未決事項 |
 | 07 | [AI 連携](docs/07-ai-integration.md) | Amazon Quick / Claude Code × MCP × Redmine API、ガードレール、ユースケース |
 | 08 | [PoC の進め方と職場導入](docs/08-poc-and-adoption.md) | 評価項目、プレゼン構成、PoC と職場構成の差分 |
+| 09 | [料金見積もり](docs/09-cost-estimate.md) | PoC と職場導入（構成別）の月額試算、費用対効果の枠組み |
+| - | [プレゼン（Marp）](docs/presentation/) | 職場リーダー陣向け提案スライドの想定 |
 | ADR | [docs/adr/](docs/adr/) | 主要な設計判断の記録（0001 単一EC2 / 0002 永続EBS / 0003 Tabulator / 0004 自作MCP / 0005 SSMポートフォワード） |
 
 ## リポジトリ構成（予定）
