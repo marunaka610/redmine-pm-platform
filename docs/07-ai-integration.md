@@ -7,46 +7,59 @@
 
 ## 1. 全体像
 
+### 1.1 PoC（本リポジトリ）: Claude Code で検証
 ```
- ┌──────────────┐  Remote MCP (Streamable HTTP)   ┌───────────────── EC2 (既存の 1 台) ─────────────────┐
- │ Amazon Quick │ ── OAuth 2.0 (client credentials) ─▶ caddy ─┬─ /mcp ─▶ pm-mcp (自作 MCP サーバー)   │
- │ (チャット/    │                                  │        │              │ REST (API キー)       │
- │  Flows 等)   │                                  │        │              ▼                      │
- └──────────────┘                                  │        └─ /     ─▶ redmine + pm_* プラグイン  │
- ┌──────────────┐  Remote MCP (HTTP) or stdio MCP   │                       ▲ JSON API             │
- │ Claude Code  │ ── 各自の Redmine API キー ─────────▶────────────────────────┘                      │
- │ (開発者 PC)   │                                  └──────────────────────────────────────────────┘
- └──────────────┘          認可サーバー: Amazon Cognito（Quick 向けトークン発行）
+ 自宅 PC                                         AWS（インバウンド全閉）
+┌──────────────┐  http://localhost:8080/mcp   ┌──────────────────────────────────────┐
+│ Claude Code  │ ── SSM ポートフォワード ═══════▶ caddy ─┬─ /mcp ─▶ pm-mcp ─┐          │
+│ (MCP クライアント)│   ヘッダー: 本人の API キー   │        │                  │ REST     │
+│ ブラウザ      │ ───────────────────────────────────────└─ /    ─▶ redmine ◀─┘          │
+└──────────────┘                              └──────────────────────────────────────┘
+```
+
+### 1.2 職場（想定）: イントラから Site-to-Site VPN 経由
+```
+ 社内イントラ                              Site-to-Site VPN       AWS（Private Subnet）
+ Claude Code / ブラウザ ─────────────────────────────────────▶ 内部 ALB ─┬─ /mcp ─▶ pm-mcp
+                                                                         └─ /    ─▶ redmine
+ Amazon Quick（AWS のマネージドサービス）─▶ ? 接続経路の検討が必要（下記 2.1）
 ```
 
 ## 2. 連携方式
 
-### 2.1 Amazon Quick
+### 2.1 Amazon Quick（職場で検証。PoC では設計のみ）
 公開ドキュメント上の主な制約:
 - MCP 連携は **リモート MCP サーバーのみ**（ローカル stdio は不可）。トランスポートは Streamable HTTP 推奨（SSE も可）
 - 認証は OAuth（ユーザー認証 = 3LO / サービス認証 = 2LO）または認証なし。RFC 9728（Protected Resource Metadata）による認可サーバー自動検出に対応
 - ツール呼び出しは **60 秒タイムアウト**、ツール一覧は登録時に固定（サーバー側でツールを変えたら Quick 側で手動更新）
-- VPC 内のプライベートエンドポイントには直接つなげない前提で設計する（**インターネットから到達可能な HTTPS エンドポイントが必要**）
+- **VPC 内のプライベートエンドポイントへの直接接続はサポート外と記載されたドキュメントがある**（要再確認）
 
-PoC の方針:
-- **サービス認証（2LO, client credentials）** で接続。Redmine 側は専用の「AI エージェント」ユーザー（権限を絞ったロール）の API キーで操作
-- 認可サーバーは Amazon Cognito（M2M クライアント）。職場でも同じ AWS マネージドサービスで再現できる
-- ユーザー単位の権限・操作者記録が必要になったら 3LO ＋ Redmine 管理者キーの `X-Redmine-Switch-User` 方式を検討（将来）
+→ 職場の「イントラ＋Site-to-Site VPN」構成では、**Quick から pm-mcp に届く経路** を別途用意する必要がある。候補:
 
-### 2.2 Claude Code
-- 各開発者が **自分の Redmine API キー** で接続（操作履歴が本人名で残る）
-- 接続方法: ①同じ `pm-mcp` にリモート HTTP 接続（ヘッダーで API キーを渡す）②既存 OSS の Redmine MCP サーバーを stdio で使う
+| パターン | 概要 | 長所 | 短所 |
+|---|---|---|---|
+| Q-A: マネージドなゲートウェイを公開 | Amazon Bedrock AgentCore Gateway 等を OAuth 付きで公開し、VPC 内の Lambda 経由で Redmine API を呼ぶ | Redmine 本体は非公開のまま。AWS 推奨パターンに沿う | 構成要素が増える。費用・社内承認が必要 |
+| Q-B: MCP エンドポイントのみ公開 | API Gateway / 公開 ALB + WAF + OAuth（Cognito）で `/mcp` だけ公開 | 構成が単純 | 一部でもインターネット公開になるため社内承認のハードルが高い |
+| Q-C: Quick の将来のプライベート接続機能 | Quick 側の VPC 接続機能の対応状況を待つ | 公開不要 | 時期不明 |
+| Q-D: Quick は使わず Claude Code に限定 | 社内 PC の Claude Code から内部 ALB 経由で利用 | 追加構成なし。PoC と同じ形 | 非開発者（リーダー・関係者）が使いにくい |
+
+**提案時は Q-D で開始し、Quick 連携は Q-A を第一候補として段階的に追加** する方針とする（[ADR-0004](adr/0004-own-mcp-server-with-oauth.md)）。
+
+### 2.2 Claude Code（PoC で検証）
+- 各利用者が **自分の Redmine API キー** で接続（操作履歴が本人名で残る）
+- PoC: SSM ポートフォワードで `http://localhost:8080/mcp` に接続。職場: 内部 ALB の URL に接続
+- フェーズ 1 は既存 OSS の Redmine MCP サーバーを stdio で使い（接続先 `http://localhost:8080`）、フェーズ 2 で自作 `pm-mcp` のリモート接続へ移行
 - リポジトリ側に **Claude Code スキル**（`/weekly-report`, `/wbs-from-doc` など）を用意し、定型業務を 1 コマンド化する（本リポジトリの `.claude/skills/` で PoC）
 
 ### 2.3 自作 MCP サーバー（pm-mcp）を作る理由
 既存 OSS の Redmine MCP サーバー（例: onozaty/redmine-mcp-server, yonaka15/mcp-server-redmine）は標準 REST API の範囲をカバーしており、
 **フェーズ 1 では既存 OSS を Claude Code から使って素早く効果を確認** する。そのうえで以下の理由から自作する:
 1. カスタムプラグインの API（WBS・不具合曲線・計画書・EVM）をツールとして公開したい
-2. Amazon Quick 向けにリモート（Streamable HTTP）＋ OAuth 対応が必要
+2. 職場で Amazon Quick を追加する際に、同じサーバー（Streamable HTTP）をそのまま使えるようにしたい
 3. **書き込みのガードレール**（下記）を MCP 層で統一的に強制したい
 4. AI が使いやすい粒度のツール（「週報用データ取得」など複数 API の集約）を提供したい
 
-技術: TypeScript + 公式 MCP SDK、コンテナとして同じ EC2 で動かす（追加メモリ 100MB 程度、追加費用ほぼなし）。
+技術: TypeScript + 公式 MCP SDK（Streamable HTTP）、コンテナとして同じ EC2 で動かす（追加メモリ 100MB 程度、追加費用ほぼなし）。認証は PoC では Redmine API キー（ヘッダー）、Quick 追加時に OAuth（RFC 9728 対応）を足せる構造にする。
 
 ## 3. API ファースト原則（カスタムプラグイン共通）
 
@@ -81,7 +94,7 @@ PoC の方針:
 | 操作の追跡 | Redmine のジャーナル（更新履歴）に操作者が残る。MCP サーバーでツール呼び出しログ（誰が・どのツール・対象 ID）を CloudWatch Logs に記録 |
 | 承認の形骸化 | 計画書・報告書の「承認」は AI ツールから実行不可（画面で人が実施） |
 | 認証情報の漏えい | API キー・クライアントシークレットは SSM Parameter Store。リポジトリにコミットしない |
-| 公開エンドポイントへの攻撃 | `/mcp` は OAuth 必須、Redmine は 2FA・レート制限（Caddy）、不要な API は無効化 |
+| 外部からの攻撃 | PoC はインバウンド全閉（SSM 経由のみ）。職場はイントラ限定。Quick 用に公開経路を作る場合は OAuth＋WAF＋レート制限 |
 | データの社外送信 | PoC はダミーデータのみ。職場では利用する AI サービスのデータ取扱い（学習利用なし・リージョン）を情報セキュリティ部門と確認 |
 
 ## 6. 管理負荷を下げるユースケース（PoC で実演・計測する）
@@ -90,8 +103,8 @@ PoC の方針:
 |---|---|---|---|---|
 | U1 | 週報作成 | PM | チケットを見て手で集計・文章化 | 「今週の週報を作って」→ 下書き生成 → 人が修正・承認 |
 | U2 | WBS 作成 | PM | Excel で作成し Redmine に手入力 | 要件・設計書から WBS 案を生成 → グリッドで確認 → 一括登録 |
-| U3 | データ品質点検 | PM | 定期的に目視で抜け漏れ確認 | `lint_project` を定期実行（Quick Flows 等）→ 指摘をチャット通知 |
-| U4 | 進捗の問い合わせ | リーダー・関係者 | PM に聞く / 画面を探す | Quick に自然言語で質問（「遅延タスクと原因は？」） |
+| U3 | データ品質点検 | PM | 定期的に目視で抜け漏れ確認 | `lint_project` を実行（PoC: Claude Code スキル / 職場: Quick Flows 等で定期実行）→ 指摘を一覧化 |
+| U4 | 進捗の問い合わせ | リーダー・関係者 | PM に聞く / 画面を探す | AI に自然言語で質問（PoC: Claude Code / 職場: Quick）「遅延タスクと原因は？」 |
 | U5 | 不具合の収束判断 | PM・品質担当 | 曲線を手で作成して判断 | 曲線データ＋予測値を元に AI が所見を下書き |
 | U6 | 開発作業の記録 | 開発者 | 作業後にチケット更新・工数入力 | Claude Code が作業内容からチケット更新・作業時間登録を提案・実行 |
 | U7 | 完了報告書作成 | PM | 実績を集計して Word で作成 | 自動転記＋AI の所見・教訓の下書き → 人が仕上げ |

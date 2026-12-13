@@ -4,7 +4,8 @@ AWS CDK で **ECS on EC2** 上に Redmine を構築し、既存プラグイン�
 **システム開発のプロジェクトマネジメント基盤** を作るためのリポジトリです。
 
 - 位置づけ: **職場導入に向けた個人 PoC**（社外秘情報は含めない）。成果をもとに職場のリーダー陣へ提案する
-- 中心テーマ: **AI（Amazon Quick / Claude Code）から Redmine API を使い、PM の管理負荷を下げる**
+- 中心テーマ: **AI から Redmine API を使い、PM の管理負荷を下げる**（PoC は Claude Code で検証、職場では Amazon Quick も想定）
+- アクセス: **インターネットに公開しない**（SSM ポートフォワード。職場はイントラ＋Site-to-Site VPN 想定）
 - インフラ方針: **月額コストの最小化**（ALB・NAT Gateway・RDS を使わない単一インスタンス構成）
 - アプリ方針: Redmine 標準機能 + 既存プラグイン + カスタムプラグイン。すべての機能を API ファーストで作る
 
@@ -23,7 +24,7 @@ AWS CDK で **ECS on EC2** 上に Redmine を構築し、既存プラグイン�
 | 06 | [ロードマップ](docs/06-roadmap.md) | フェーズ分割と未決事項 |
 | 07 | [AI 連携](docs/07-ai-integration.md) | Amazon Quick / Claude Code × MCP × Redmine API、ガードレール、ユースケース |
 | 08 | [PoC の進め方と職場導入](docs/08-poc-and-adoption.md) | 評価項目、プレゼン構成、PoC と職場構成の差分 |
-| ADR | [docs/adr/](docs/adr/) | 主要な設計判断の記録 |
+| ADR | [docs/adr/](docs/adr/) | 主要な設計判断の記録（0001 単一EC2 / 0002 永続EBS / 0003 Tabulator / 0004 自作MCP / 0005 SSMポートフォワード） |
 
 ## リポジトリ構成（予定）
 

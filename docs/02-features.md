@@ -27,8 +27,8 @@ PMBOK のプロセス群（立上げ／計画／実行／監視・コントロ�
 | F18 | 議事録テンプレート・決定事項一覧 | 実行 | Wiki テンプレート / 既存プラグイン | Could | 2 |
 | F19 | チャット通知（Slack / Teams） | 実行 | 既存プラグイン | Could | 2 |
 | F20 | プロジェクトテンプレート（標準トラッカー/CF/Wiki 雛形のコピー） | 立上げ | 標準「プロジェクトのコピー」+ シード rake | Should | 1 |
-| F21 | **AI 連携基盤**（MCP サーバー: Amazon Quick / Claude Code から参照・更新） | 全体 | カスタム `pm-mcp`（[07](07-ai-integration.md)） | Must | 1〜2 |
-| F22 | AI 週報下書き・データ品質点検・自然言語での進捗問い合わせ | 監視 | `pm-mcp` ツール + Quick / Claude Code スキル | Must | 2 |
+| F21 | **AI 連携基盤**（MCP サーバー: Claude Code から参照・更新。職場で Amazon Quick を追加） | 全体 | カスタム `pm-mcp`（[07](07-ai-integration.md)） | Must | 1〜2 |
+| F22 | AI 週報下書き・データ品質点検・自然言語での進捗問い合わせ | 監視 | `pm-mcp` ツール + Claude Code スキル（職場では Quick も） | Must | 2 |
 | F23 | AI による WBS 生成・一括登録（要件/設計書から） | 計画 | `pm-mcp` + `pm_wbs` API | Should | 3 |
 | F24 | AI による完了報告書・不具合所見の下書き | 終結・監視 | `pm-mcp` + `pm_documents` / `pm_quality` API | Should | 4 |
 | F25 | 架空プロジェクトのデモデータ生成（`rake pm:demo`） | - | カスタム（`pm_core`） | Must | 1 |

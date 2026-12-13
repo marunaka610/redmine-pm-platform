@@ -44,7 +44,7 @@
 | 3 | 提案の全体像 | Redmine に PM 情報を集約し、AI（Quick / Claude Code）が API 経由で集計・入力を代行 |
 | 4 | なぜ今か | 職場で Amazon Quick・Claude Code が使える → **API 連携できる管理基盤があれば効果がすぐ出る** |
 | 5 | デモ① 入力 | グリッド編集・WBS ツリー（動画 or スクリーンショット） |
-| 6 | デモ② AI 連携 | Quick に質問 → 回答、週報の自動下書き、WBS 自動生成 |
+| 6 | デモ② AI 連携 | Claude Code に質問 → 回答、週報の自動下書き、WBS 自動生成。Quick で同じことをする構成案 |
 | 7 | デモ③ 見える化 | 不具合曲線・EVM・計画書／完了報告書 |
 | 8 | 効果（定量） | U1〜U7 の時間比較グラフ |
 | 9 | 安全性 | ガードレール、権限設計、データの扱い |
@@ -65,10 +65,11 @@ PoC は「最低価格」を優先しているため、職場では社内規程�
 | AWS アカウント | 個人 | 職場のアカウント（組織のガードレール・SCP 下） |
 | 計算資源 | EC2 1 台（スポット） | オンデマンド、または Savings Plans。規模により 2 台以上 |
 | DB | PostgreSQL コンテナ + EBS | RDS for PostgreSQL（バックアップ・パッチの運用負荷削減） |
-| 入口 | Caddy（Let's Encrypt）+ Elastic IP | ALB + ACM、WAF、社内 DNS |
-| ネットワーク | Public Subnet | Private Subnet + 社内からの接続経路（VPN/Direct Connect 等）。Quick 連携用の MCP エンドポイントのみ公開し OAuth＋WAF で保護、などを検討 |
+| 入口 | Caddy（パス振り分けのみ）、SSM ポートフォワード | 内部 ALB（パスルーティング）+ ACM（または社内 CA 証明書）、社内 DNS / Route 53 プライベートホストゾーン |
+| ネットワーク | Public Subnet・インバウンド全閉（アウトバウンドのみ） | Private Subnet、イントラから Site-to-Site VPN。アウトバウンドは NAT Gateway または VPC エンドポイント |
+| 稼働 | 使う時だけ起動 | 常時稼働（業務時間外停止は要件次第） |
 | 認証 | Redmine ローカル + 2FA | 社内 IdP と SSO（SAML/OIDC プラグイン） |
-| AI 連携 | Quick（個人検証環境）/ Claude Code（個人） | 職場の Quick・Claude Code。AI 用ユーザー・ロールを情報セキュリティ部門と合意 |
+| AI 連携 | Claude Code（個人）のみ | まず社内 PC の Claude Code。Amazon Quick は MCP への到達経路（AgentCore Gateway 等）を設計・承認のうえ追加（[07](07-ai-integration.md#21-amazon-quick職場で検証poc-では設計のみ)） |
 | データ | 架空データ | 実データ（パイロット 1 プロジェクトから） |
 
 ## 6. マイルストーン（休日ベースの目安）
@@ -76,7 +77,7 @@ PoC は「最低価格」を優先しているため、職場では社内規程�
 | マイルストーン | 内容 | プレゼンでの使い道 |
 |---|---|---|
 | M1 | Redmine 稼働＋架空データ＋Claude Code から既存 MCP で操作 | 「API 連携でここまでできる」最小デモ |
-| M2 | 自作 MCP サーバー＋Amazon Quick 接続、週報・点検ユースケース | プレゼンの核となるデモ |
+| M2 | 自作 MCP サーバー、Claude Code での週報・点検・問い合わせユースケース | プレゼンの核となるデモ（Quick 連携は構成案として説明） |
 | M3 | グリッド編集・WBS ツリー | 「現場の入力負荷も下がる」デモ |
 | M4 | 不具合曲線・計画書／完了報告書 | 見える化・品質管理のデモ |
 | M5 | 計測・コスト集計・スライド作成 | プレゼン実施 |
