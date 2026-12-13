@@ -1,0 +1,22 @@
+# パス振り分けのみ（TLS 終端はしない。PoC は SSM ポートフォワード経由: ADR-0005）
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	# 自作 MCP サーバー（フェーズ 2）
+	handle /mcp* {
+		reverse_proxy {$MCP_UPSTREAM:127.0.0.1:8081}
+	}
+
+	# Redmine（画面・REST API）
+	handle {
+		reverse_proxy {$REDMINE_UPSTREAM:127.0.0.1:3000}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

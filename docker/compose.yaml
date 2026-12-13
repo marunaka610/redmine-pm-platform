@@ -1,0 +1,50 @@
+# ローカル開発・検証用（AWS 上と同じイメージ・同じ Caddy 設定）
+# 使い方: docs/runbook.md を参照
+name: redmine-pm
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-redmine-local}
+      POSTGRES_DB: redmine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine"]
+      interval: 5s
+      retries: 20
+
+  redmine:
+    build:
+      context: ..
+      dockerfile: docker/redmine/Dockerfile
+    image: redmine-pm:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      REDMINE_DB_POSTGRES: postgres
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: ${DB_PASSWORD:-redmine-local}
+      REDMINE_DB_DATABASE: redmine
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-dev-secret-key-base-change-me-0123456789abcdef}
+    volumes:
+      - files:/usr/src/redmine/files
+
+  caddy:
+    build: ./caddy
+    image: redmine-pm-caddy:local
+    depends_on: [redmine]
+    environment:
+      REDMINE_UPSTREAM: redmine:3000
+      MCP_UPSTREAM: host.docker.internal:8081
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  pgdata:
+  files:

@@ -26,19 +26,22 @@ AWS CDK で **ECS on EC2** 上に Redmine を構築し、AI（MCP 経由）と�
 | 08 | [PoC の進め方と職場導入](docs/08-poc-and-adoption.md) | 評価項目、プレゼン構成、PoC と職場構成の差分 |
 | 09 | [料金見積もり](docs/09-cost-estimate.md) | PoC と職場導入（構成別）の月額試算、費用対効果の枠組み |
 | 10 | [なぜ Redmine か](docs/10-why-redmine.md) | AI 連携できる状態管理の条件と、Jira / Backlog / GitHub 等との比較 |
+| - | [Runbook](docs/runbook.md) | ローカル起動・AWS デプロイ・up/down・Claude Code 接続の手順 |
 | - | [プレゼン（Marp）](docs/presentation/) | 職場リーダー陣向け提案スライドの想定 |
 | ADR | [docs/adr/](docs/adr/) | 主要な設計判断の記録（0001 単一EC2 / 0002 永続EBS / 0003 Tabulator / 0004 自作MCP / 0005 SSMポートフォワード / 0006 カスタマイズ最小限） |
 
-## リポジトリ構成（予定）
+## リポジトリ構成
 
 ```
 redmine-pm-platform/
 ├── docs/                # 構想・設計ドキュメント
-├── infra/               # AWS CDK (TypeScript)
-├── docker/              # Redmine カスタムイメージ（プラグイン同梱）, Caddy, バックアップ
+├── infra/               # AWS CDK (TypeScript) 4 スタック
+├── docker/              # Redmine イメージ, Caddy, ローカル用 compose
+├── scripts/             # init-secrets / up / down / seed（AWS 運用）
 ├── seed/                # 標準設定（rails runner）・Wiki テンプレート・デモデータ
 ├── plugins/             # UI プラグイン（パイロット後に必要なものだけ）
-├── mcp/                 # 自作 MCP サーバー pm-mcp（TypeScript）
+├── mcp/                 # 自作 MCP サーバー pm-mcp（フェーズ 2）
+├── .mcp.json            # Claude Code → Redmine（OSS redmine-mcp-server, 読取専用既定）
 ├── .claude/skills/      # Claude Code 用スキル（週報作成など）
 └── .github/workflows/   # イメージビルド・cdk deploy（予定）
 ```

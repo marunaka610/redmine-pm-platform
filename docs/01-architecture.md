@@ -94,9 +94,9 @@
 | スタック | 主なリソース | 削除ポリシー |
 |---|---|---|
 | `NetworkStack` | VPC（1 AZ, Public Subnet, NAT なし）, Security Group（インバウンドなし, アウトバウンド 443） | - |
-| `DataStack` | データ EBS, S3（バックアップ, ライフサイクル）, ECR, SSM パラメータ, DLM ポリシー | **RETAIN**（誤削除防止） |
-| `ComputeStack` | ECS Cluster, ASG（Launch Template, UserData）, Capacity Provider, Task Definition, Service, Scheduled Task（バックアップ） | DESTROY 可 |
-| `OpsStack` | EventBridge Scheduler（深夜に desired=0）, Budgets, SNS（メール） | DESTROY 可 |
+| `DataStack` | データ EBS, S3（バックアップ, ライフサイクル）, DLM ポリシー（SSM SecureString は CFn で作れないため `scripts/init-secrets.sh` で作成） | **RETAIN**（誤削除防止） |
+| `ComputeStack` | ECS Cluster, ASG（Launch Template, UserData）, Capacity Provider, Task Definition, Service。イメージは CDK アセット（ブートストラップの ECR）。バックアップは `down.sh` が SSM Run Command で実行 | DESTROY 可 |
+| `OpsStack` | EventBridge Scheduler（深夜に desired=0）, Budgets（メール通知） | DESTROY 可 |
 
 職場向けには `NetworkStack` / `ComputeStack` を差し替える想定（Private Subnet・内部 ALB・RDS 等。[08](08-poc-and-adoption.md#5-poc-構成と職場導入構成の差分)）。
 

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "redmine": {
+      "command": "npx",
+      "args": ["-y", "@onozaty/redmine-mcp-server@1.4.0"],
+      "env": {
+        "REDMINE_URL": "${REDMINE_URL:-http://localhost:8080}",
+        "REDMINE_API_KEY": "${REDMINE_API_KEY}",
+        "REDMINE_MCP_READ_ONLY": "${REDMINE_MCP_READ_ONLY:-true}",
+        "REDMINE_MCP_TOOLS_DENY_PATTERN": "^delete"
+      }
+    }
+  }
+}
