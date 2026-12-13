@@ -27,7 +27,11 @@ PMBOK のプロセス群（立上げ／計画／実行／監視・コントロ�
 | F18 | 議事録テンプレート・決定事項一覧 | 実行 | Wiki テンプレート / 既存プラグイン | Could | 2 |
 | F19 | チャット通知（Slack / Teams） | 実行 | 既存プラグイン | Could | 2 |
 | F20 | プロジェクトテンプレート（標準トラッカー/CF/Wiki 雛形のコピー） | 立上げ | 標準「プロジェクトのコピー」+ シード rake | Should | 1 |
-| F21 | 生成 AI 連携（週報ドラフト・リスク抽出・チケット要約） | 監視 | カスタム（Amazon Bedrock 等, 従量課金） | Won't(当面) | - |
+| F21 | **AI 連携基盤**（MCP サーバー: Amazon Quick / Claude Code から参照・更新） | 全体 | カスタム `pm-mcp`（[07](07-ai-integration.md)） | Must | 1〜2 |
+| F22 | AI 週報下書き・データ品質点検・自然言語での進捗問い合わせ | 監視 | `pm-mcp` ツール + Quick / Claude Code スキル | Must | 2 |
+| F23 | AI による WBS 生成・一括登録（要件/設計書から） | 計画 | `pm-mcp` + `pm_wbs` API | Should | 3 |
+| F24 | AI による完了報告書・不具合所見の下書き | 終結・監視 | `pm-mcp` + `pm_documents` / `pm_quality` API | Should | 4 |
+| F25 | 架空プロジェクトのデモデータ生成（`rake pm:demo`） | - | カスタム（`pm_core`） | Must | 1 |
 
 ## 2. 主要機能の要件
 
@@ -92,6 +96,8 @@ PMBOK のプロセス群（立上げ／計画／実行／監視・コントロ�
 | 項目 | 目標 |
 |---|---|
 | 応答 | 一覧・グリッド 1,000 行で初期表示 3 秒以内（t4g.small） |
+| API | すべてのカスタム機能に JSON API（API キー認証・画面と同一権限）。一括更新は dry-run 対応。OpenAPI を `docs/api/` に定義 |
+| AI 安全性 | 書込は dry-run 既定・件数上限・削除なし・承認操作は人のみ。AI 用ユーザーは専用ロール（[07](07-ai-integration.md#5-ガードレール職場導入で必ず問われる点)） |
 | 互換性 | Redmine 6.x 系。可能な限り標準 API・フックのみ使用し、コアのモンキーパッチを避ける |
 | ブラウザ | Chrome / Edge 最新版（Safari・Firefox はベストエフォート） |
 | i18n | 日本語・英語（Redmine の locale 機構を使用） |

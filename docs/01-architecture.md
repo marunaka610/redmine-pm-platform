@@ -29,6 +29,7 @@ ap-northeast-1 / VPC (1 AZ, Public Subnet のみ, NAT なし)
 │  ECS Cluster ─ Service (desired=1) ─ Task (network mode: host)            │
 │      ├ caddy     :80/:443  → localhost:3000                                │
 │      ├ redmine   :3000 (Puma)                                              │
+│      ├ pm-mcp    :8080 (MCP server, caddy /mcp -> here)                    │
 │      └ postgres  :5432 (localhost のみ)                                    │
 │  ECS Scheduled Task (EventBridge, 日次) : pg_dump + files → S3            │
 └───────────────────────────────────────────────────────────────────────────┘
@@ -36,6 +37,7 @@ ap-northeast-1 / VPC (1 AZ, Public Subnet のみ, NAT なし)
  SSM Parameter Store（DB パスワード, SECRET_KEY_BASE, SMTP 認証情報）
  CloudWatch Logs（保持 7〜14 日） / DLM（データ EBS の週次スナップショット）
  EventBridge Scheduler（任意: 平日夜間・休日に ASG を 0 台へ）
+ Cognito（M2M クライアント: Amazon Quick → pm-mcp の OAuth トークン発行）
  AWS Budgets（月額アラート, 無料枠内）
 ```
 
@@ -52,6 +54,7 @@ ap-northeast-1 / VPC (1 AZ, Public Subnet のみ, NAT なし)
 | 永続化 | **データ専用 EBS を AZ 固定で作成し、起動時にアタッチ** | スポット中断・インスタンス入替でもデータを保持。ルートボリュームは使い捨て |
 | TLS | Caddy（Let's Encrypt 自動取得・更新） | ALB + ACM の代替。証明書は /data/caddy に保存しレート制限を回避 |
 | 公開 IP | Elastic IP を起動時に関連付け | インスタンス入替後も DNS を変更不要。※パブリック IPv4 は $0.005/h 課金 |
+| AI 連携 | 自作 MCP サーバーを同じタスクに同居、`/mcp` パスで公開 | Amazon Quick はリモート MCP のみ対応のため公開 HTTPS が必要。追加費用ほぼなし（[ADR-0004](adr/0004-own-mcp-server-with-oauth.md)） |
 | ログイン | SSM Session Manager | SSH ポートを開けない。踏み台不要 |
 | 秘密情報 | SSM Parameter Store SecureString → ECS の `secrets` で注入 | Secrets Manager の費用を回避 |
 | デプロイ | minimumHealthyPercent=0 / maximumPercent=100 | 1 台なので数十秒の停止を許容（業務時間外にデプロイ） |
@@ -73,6 +76,7 @@ ap-northeast-1 / VPC (1 AZ, Public Subnet のみ, NAT なし)
 | `NetworkStack` | VPC（1 AZ, Public Subnet, NAT なし）, Security Group（80/443 のみ, 任意で接続元 IP 制限） | - |
 | `DataStack` | データ EBS, Elastic IP, S3（バックアップ, ライフサイクル）, ECR, SSM パラメータ, DLM ポリシー | **RETAIN**（誤削除防止） |
 | `ComputeStack` | ECS Cluster, ASG（Launch Template, UserData）, Capacity Provider, Task Definition, Service, Scheduled Task（バックアップ） | DESTROY 可 |
+| `AiStack` | Cognito ユーザープール（M2M アプリクライアント, リソースサーバー/スコープ）, AI 用 SSM パラメータ | DESTROY 可 |
 | `OpsStack` | CloudWatch Alarm（StatusCheckFailed）, SNS（メール）, Budgets, EventBridge Scheduler（夜間停止, 任意） | DESTROY 可 |
 
 設定値は `cdk.json` の context（または `config/*.ts`）で環境ごとに切替:
@@ -103,6 +107,7 @@ export const config = {
 | EBS スナップショット・S3・ECR | 少量 | 約 $0.7 | 約 $0.7 | 約 $0.7 |
 | CloudWatch Logs | $0.76/GB 取込 | 約 $0.3 | 約 $0.2 | 約 $0.3 |
 | Route 53 ホストゾーン（任意） | $0.50 | $0.5 | $0.5 | $0.5 |
+| Cognito M2M トークン発行 | 従量（少額・要確認） | 約 $0〜1 | 約 $0〜1 | 約 $0〜1 |
 | **合計** | | **約 $14（約 2,100 円）** | **約 $11（約 1,600 円）** | **約 $25（約 3,700 円）** |
 
 ※ 停止中もルート EBS（ASG で 0 台にすると削除されるため、B では実際はより安くなる）・EIP（未関連付けでも課金）は課金される。
@@ -111,6 +116,7 @@ export const config = {
 - ドメイン取得費（年 $10〜 程度）、SES 送信（$0.10/1,000 通）は別途
 - 長期利用が確定したら Compute Savings Plans でオンデマンドを約 3〜4 割削減可能
 - 新規アカウントの無料利用枠（クレジット）があればさらに低減
+- Amazon Quick・Claude Code の利用料は本インフラ費用に含めない（各サービスのプランによる）
 
 ## 5. 運用
 
@@ -120,6 +126,7 @@ export const config = {
 | リストア | 手順書化し、ステージング（ローカル docker compose）で定期的に復元テスト |
 | 監視 | EC2 ステータスチェック失敗 → SNS メール。Caddy/Redmine のヘルスチェックは ECS コンテナヘルスチェック |
 | 更新 | GitHub Actions: イメージビルド（arm64）→ ECR push → `cdk deploy`。OIDC で AWS 認証（長期キー不要） |
+| 公開範囲 | Redmine 画面・REST API は接続元 IP 制限可。`/mcp` は Amazon Quick から到達できる必要があるため IP 制限せず OAuth 必須＋レート制限（Caddy でパス単位に制御） |
 | セキュリティ | IMDSv2 必須、SSH 無効、SG 最小、Redmine 管理者は 2 要素認証必須、OS パッチは AMI 更新（インスタンス入替）で適用 |
 | コスト監視 | AWS Budgets で月 $20 / $30 にアラート |
 

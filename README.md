@@ -3,8 +3,10 @@
 AWS CDK で **ECS on EC2** 上に Redmine を構築し、既存プラグインとカスタムプラグインを組み合わせて
 **システム開発のプロジェクトマネジメント基盤** を作るためのリポジトリです。
 
+- 位置づけ: **職場導入に向けた個人 PoC**（社外秘情報は含めない）。成果をもとに職場のリーダー陣へ提案する
+- 中心テーマ: **AI（Amazon Quick / Claude Code）から Redmine API を使い、PM の管理負荷を下げる**
 - インフラ方針: **月額コストの最小化**（ALB・NAT Gateway・RDS を使わない単一インスタンス構成）
-- アプリ方針: Redmine 標準機能 + 実績ある既存プラグイン + 足りない部分をカスタムプラグインで補う
+- アプリ方針: Redmine 標準機能 + 既存プラグイン + カスタムプラグイン。すべての機能を API ファーストで作る
 
 > 現在は **構想フェーズ** です。まず `docs/` で構想・機能を固め、その後 `infra/`・`docker/`・`plugins/` を実装します。
 
@@ -19,6 +21,8 @@ AWS CDK で **ECS on EC2** 上に Redmine を構築し、既存プラグイン�
 | 04 | [カスタムプラグイン設計](docs/04-custom-plugins.md) | グリッド編集・WBS ツリー・帳票・不具合曲線など |
 | 05 | [Redmine 標準設定（トラッカー・カスタムフィールド）](docs/05-redmine-config.md) | PM 用のデータ設計 |
 | 06 | [ロードマップ](docs/06-roadmap.md) | フェーズ分割と未決事項 |
+| 07 | [AI 連携](docs/07-ai-integration.md) | Amazon Quick / Claude Code × MCP × Redmine API、ガードレール、ユースケース |
+| 08 | [PoC の進め方と職場導入](docs/08-poc-and-adoption.md) | 評価項目、プレゼン構成、PoC と職場構成の差分 |
 | ADR | [docs/adr/](docs/adr/) | 主要な設計判断の記録 |
 
 ## リポジトリ構成（予定）
@@ -29,5 +33,7 @@ redmine-pm-platform/
 ├── infra/               # AWS CDK (TypeScript)
 ├── docker/              # Redmine カスタムイメージ（プラグイン同梱）, Caddy, バックアップ
 ├── plugins/             # カスタムプラグイン（Redmine plugin 単位）
+├── mcp/                 # 自作 MCP サーバー pm-mcp（TypeScript）
+├── .claude/skills/      # Claude Code 用スキル（週報作成など）
 └── .github/workflows/   # イメージビルド・cdk deploy（予定）
 ```
