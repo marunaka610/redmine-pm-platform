@@ -7,7 +7,7 @@
 - AI からの Redmine API 連携が PoC の前提。PoC の検証は Claude Code で行い、Amazon Quick は職場で検証する
 - PoC 環境はインターネットに公開しない（[ADR-0005](0005-private-access-via-ssm-port-forwarding.md)）。職場もイントラ＋Site-to-Site VPN の非公開構成を想定
 - Amazon Quick の MCP 連携はリモート MCP サーバー（Streamable HTTP 推奨）のみ、認証は OAuth（3LO/2LO）または認証なし。VPC 内プライベートエンドポイントへの直接接続はサポート外と記載されたドキュメントがある
-- 既存 OSS の Redmine MCP サーバーは標準 REST API が中心で、カスタムプラグインの API や書込ガードレールは持たない
+- 既存 OSS の Redmine MCP サーバーは標準 REST API が中心で、PM 固有の計算ロジックや書込ガードレールは持たない
 
 ## 決定
 - フェーズ 1 は既存 OSS の MCP サーバーを Claude Code から使い、効果を早く確認する

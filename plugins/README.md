@@ -1,3 +1,3 @@
 # plugins
 
-カスタムプラグイン（pm_core, pm_grid, pm_wbs, pm_documents, pm_quality, pm_dashboard）。設計は [docs/04-custom-plugins.md](../docs/04-custom-plugins.md) を参照。
+UI プラグイン置き場。**方針により当面は作らない**（[ADR-0006](../docs/adr/0006-minimal-customization-logic-outside-redmine.md)）。パイロットで要望が出た場合に [docs/04 付録](../docs/04-custom-plugins.md#付録-ui-プラグイン設計案パイロット後に判断) の設計案から作る。

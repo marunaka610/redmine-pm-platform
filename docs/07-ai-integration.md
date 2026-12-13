@@ -54,19 +54,20 @@
 ### 2.3 自作 MCP サーバー（pm-mcp）を作る理由
 既存 OSS の Redmine MCP サーバー（例: onozaty/redmine-mcp-server, yonaka15/mcp-server-redmine）は標準 REST API の範囲をカバーしており、
 **フェーズ 1 では既存 OSS を Claude Code から使って素早く効果を確認** する。そのうえで以下の理由から自作する:
-1. カスタムプラグインの API（WBS・不具合曲線・計画書・EVM）をツールとして公開したい
+1. PM 固有のロジック（WBS 採番・不具合曲線・EVM・帳票下書き・データ点検）の置き場にしたい（Redmine 本体を素のまま保つため）
 2. 職場で Amazon Quick を追加する際に、同じサーバー（Streamable HTTP）をそのまま使えるようにしたい
 3. **書き込みのガードレール**（下記）を MCP 層で統一的に強制したい
 4. AI が使いやすい粒度のツール（「週報用データ取得」など複数 API の集約）を提供したい
 
 技術: TypeScript + 公式 MCP SDK（Streamable HTTP）、コンテナとして同じ EC2 で動かす（追加メモリ 100MB 程度、追加費用ほぼなし）。認証は PoC では Redmine API キー（ヘッダー）、Quick 追加時に OAuth（RFC 9728 対応）を足せる構造にする。
 
-## 3. API ファースト原則（カスタムプラグイン共通）
+## 3. 設計原則
 
-- すべてのカスタム機能は **画面より先に JSON API を定義** し、画面もその API を使う
-- Redmine 標準の API キー認証（`accept_api_auth`）に対応し、権限は画面と同一ロジック
-- OpenAPI 定義を `docs/api/` に置き、MCP ツール定義・テストの元にする
-- 一括更新 API は **dry-run（検証のみ）モード** を必須にする
+- **Redmine は素のまま、ロジックは `pm-mcp` に置く**（[ADR-0006](adr/0006-minimal-customization-logic-outside-redmine.md)）。`pm-mcp` は Redmine 標準 REST API だけを使う
+- **AI を入力の主経路にする**: 状態管理の成否はデータの入力率で決まる。人が Redmine の画面で入力する手間を、AI への一言に置き換える（例: 作業後に「今日の作業を反映して」、会議後に「議事録から ToDo を起票して」、Excel の表を渡して「一括登録して」）
+- **差分同期キャッシュ**: REST API はチケット単位でしかジャーナルを取れないため、`pm-mcp` が更新日時で差分取得してローカル（SQLite）に保持し、集計を高速化する
+- **書込は dry-run 既定**（下記ガードレール）
+- 将来 L3 の UI プラグインを作る場合は、画面より先に JSON API を定義する（API ファースト）
 
 ## 4. MCP ツール案
 
@@ -74,15 +75,17 @@
 |---|---|---|---|
 | 参照 | `search_issues` | クエリ条件・保存済みクエリでチケット検索 | - |
 | 参照 | `get_project_status` | 進捗・遅延・期限切れ・課題/リスクの要約データ | - |
-| 参照 | `get_wbs_tree` | WBS ツリー（番号・工数・進捗の集計付き） | - |
+| 参照 | `get_wbs_tree` | WBS ツリー（CF「WBS 番号」順、工数・進捗の集計付き。Markdown / 表で返す） | - |
 | 参照 | `get_bug_curve` | 不具合曲線データ・収束予測（ゴンペルツ等） | - |
-| 参照 | `get_evm` | PV/EV/AC, SPI/CPI 推移 | - |
-| 参照 | `get_document` | 計画書・完了報告書の内容と自動転記値 | - |
+| 参照 | `get_evm` | PV/EV/AC, SPI/CPI 推移（ジャーナルから過去値を再構成） | - |
+| 参照 | `get_document` | Wiki 上の計画書・報告書と、差し込み用の実績値 | - |
 | 点検 | `lint_project` | データ品質チェック（期日なし・担当者なし・親子の期間矛盾・長期放置 等） | - |
 | 更新 | `create_issues` / `update_issues` | 一括作成・更新（dry-run → 確認 → 実行） | ○ |
-| 更新 | `apply_wbs` | WBS 案（ツリー）を一括登録 | ○ |
+| 更新 | `apply_wbs` | WBS 案（ツリー）を親子・WBS 番号付きで一括登録、再採番 | ○ |
+| 更新 | `import_table` | Excel / CSV の表をチケットに変換して一括登録（列の対応付けを AI が提案） | ○ |
 | 更新 | `add_note` | チケットへコメント追記 | ○ |
-| 更新 | `draft_document` | 週報・完了報告書の下書き保存（承認は人が画面で行う） | ○ |
+| 更新 | `draft_document` | Wiki テンプレートから週報・計画書・完了報告書の下書きを保存（承認は「文書承認」チケットで人が行う） | ○ |
+| 更新 | `attach_chart` | 不具合曲線・EVM などのグラフ画像を Wiki / チケットに添付 | ○ |
 | 更新 | `log_time` | 作業時間の登録 | ○ |
 
 ## 5. ガードレール（職場導入で必ず問われる点）

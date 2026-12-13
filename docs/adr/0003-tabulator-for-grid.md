@@ -1,6 +1,6 @@
 # ADR-0003: グリッド部品に Tabulator を採用
 
-- ステータス: 提案
+- ステータス: 保留（[ADR-0006](0006-minimal-customization-logic-outside-redmine.md) により UI プラグインはパイロット後に判断。作る場合の選定として残す）
 - 日付: 2026-12-13
 
 ## 背景
