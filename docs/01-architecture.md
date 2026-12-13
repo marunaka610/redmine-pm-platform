@@ -109,6 +109,8 @@ export const config = {
   useSpot: true,
   dataVolumeGiB: 10,
   autoStopCron: 'cron(0 2 * * ? *)',  // 毎日 2:00 JST に停止（消し忘れ防止）
+  // 職場向け: 平日日中のみ稼働（PoC でもこの設定でスケジュール機能を検証できる）
+  // schedule: { startCron: 'cron(50 7 ? * MON-FRI *)', stopCron: 'cron(0 20 * * ? *)', timezone: 'Asia/Tokyo' },
   logRetentionDays: 7,
 };
 ```

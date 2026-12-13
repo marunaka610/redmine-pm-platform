@@ -67,7 +67,7 @@ PoC は「最低価格」を優先しているため、職場では社内規程�
 | DB | PostgreSQL コンテナ + EBS | RDS for PostgreSQL（バックアップ・パッチの運用負荷削減） |
 | 入口 | Caddy（パス振り分けのみ）、SSM ポートフォワード | 内部 ALB（パスルーティング）+ ACM（または社内 CA 証明書）、社内 DNS / Route 53 プライベートホストゾーン |
 | ネットワーク | Public Subnet・インバウンド全閉（アウトバウンドのみ） | Private Subnet、イントラから Site-to-Site VPN。アウトバウンドは NAT Gateway または VPC エンドポイント |
-| 稼働 | 使う時だけ起動 | 常時稼働（業務時間外停止は要件次第） |
+| 稼働 | 使う時だけ起動 | **平日 8:00〜20:00 のみ稼働（夜間・土日停止）**。外向き通信は NAT インスタンスか社内共用経路（[09](09-cost-estimate.md#32-夜間土日停止の場合推奨)） |
 | 認証 | Redmine ローカル + 2FA | 社内 IdP と SSO（SAML/OIDC プラグイン） |
 | AI 連携 | Claude Code（個人）のみ | まず社内 PC の Claude Code。Amazon Quick は MCP への到達経路（AgentCore Gateway 等）を設計・承認のうえ追加（[07](07-ai-integration.md#21-amazon-quick職場で検証poc-では設計のみ)） |
 | データ | 架空データ | 実データ（パイロット 1 プロジェクトから） |
