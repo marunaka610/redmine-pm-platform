@@ -271,7 +271,7 @@ YYYY/MM/DD　〇〇部　〇〇
 - 止められない固定費（NAT Gateway）を NAT インスタンス等に置換
 - 40 名利用で **約 210 円/人・月**
 - Quick・Claude Code の費用は既存契約の範囲
-- 社内の既存 VPN 接続を使う前提（新設なら +約 5,300 円/月）
+- 社内の既存経路を使う前提（VPN 新設 +約 5,300 円、公開＋ゼロトラスト +約 1,800 円/月）
 
 </div>
 </div>
@@ -283,10 +283,10 @@ YYYY/MM/DD　〇〇部　〇〇
 <div class="dg">
   <div class="row">
     <div class="box zone">社内イントラ<br><div class="box" style="margin-top:6px">ブラウザ</div><div class="box ai" style="margin-top:6px">Claude Code</div></div>
-    <div class="arr">── Site-to-Site VPN ──▶</div>
-    <div class="box zone">AWS（Private Subnet・インターネット非公開）
+    <div class="arr">── 接続方式は要決定 ──▶<br><span class="small">既存経路 / VPN / 公開＋Entra ID</span></div>
+    <div class="box zone">AWS（Redmine・DB は Private Subnet）
       <div class="row" style="margin-top:6px">
-        <div class="box">内部 ALB</div><div class="arr">▶</div>
+        <div class="box">ALB</div><div class="arr">▶</div>
         <div><div class="box">/ → Redmine（ECS on EC2）</div><div class="box" style="margin-top:6px">/mcp → MCP サーバー</div></div>
       </div>
       <div class="note" style="margin-top:6px">RDS for PostgreSQL / S3 バックアップ</div>
@@ -297,9 +297,21 @@ YYYY/MM/DD　〇〇部　〇〇
 
 | PoC との違い | PoC | 職場 |
 |---|---|---|
-| 接続 | 個人 PC から SSM トンネル | イントラから VPN |
+| 接続 | 個人 PC から SSM トンネル | **要決定**（下記） |
 | DB | コンテナ＋EBS | RDS（運用負荷削減） |
-| 認証 | Redmine ローカル＋2FA | 社内 IdP と SSO（検討） |
+| 認証 | Redmine ローカル＋2FA | 社内 AD（LDAP）または Entra ID |
+
+---
+
+## 要決定: ネットワーク接続方式
+
+| 方式 | 追加月額 | 認証 | 長所 | 確認事項 |
+|---|---|---|---|---|
+| 既存経路（社内 ⇔ AWS）を利用 | **0 円** | 社内 AD（LDAP） | 費用ゼロ・社内標準の形 | 既存経路の有無 |
+| Site-to-Site VPN を新設 | 約 5,300 円 | 社内 AD（LDAP） | インターネット非公開 | 社内ルーター設定、夜間も課金 |
+| 公開＋ゼロトラスト | 約 1,800 円<br>（WAF・ドメイン） | Entra ID（ALB で認証） | 安い・社外からも利用可・Quick と直結しやすい | 公開の可否、Entra ID アプリ登録、条件付きアクセス（P1） |
+
+<p class="small">パイロット（数名）は方式決定まで PoC と同じ SSM トンネルで開始可能（追加 0 円）。詳細は docs/09 §3.3。</p>
 
 ---
 
@@ -350,7 +362,7 @@ YYYY/MM/DD　〇〇部　〇〇
 1. **パイロット導入の承認**（対象: 〇〇プロジェクト、期間: 〇か月）
 2. **AWS 環境と予算**（月額 約 1 万円程度）
 3. **協力メンバー**（PM 〇名、メンバー 〇名）
-4. **情報セキュリティ部門との確認の場**（AI 利用・データ取扱い）
+4. **情報セキュリティ部門・ネットワーク担当との確認の場**（AI 利用・データ取扱い・接続方式）
 
 <br>
 
