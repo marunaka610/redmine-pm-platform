@@ -19,7 +19,7 @@
 | ALB | 約 $20〜 | **使わない**。Caddy（HTTP のパス振り分けのみ）をコンテナで同居 | $0 |
 | NAT Gateway | 約 $45〜 | **使わない**。Public Subnet に置きアウトバウンドのみ許可（インバウンド全閉） | $0 |
 | VPN（Client VPN / Site-to-Site） | 約 $35〜75 | **使わない**。SSM ポートフォワードで暗号化トンネル | $0 |
-| RDS (db.t4g.micro) | 約 $15〜 | **DB はコンテナ**（PostgreSQL）＋永続 EBS＋S3 への日次ダンプ | $0（EBS に含む） |
+| RDS (db.t4g.micro) | 約 $19〜 | **DB はコンテナ**（PostgreSQL）＋永続 EBS＋S3 への日次ダンプ | $0（EBS に含む） |
 | Secrets Manager | $0.40/件 | **SSM Parameter Store (SecureString, 標準)** | $0 |
 | Route 53 / ドメイン / Elastic IP | 約 $4〜 | **使わない**（アクセスはインスタンス ID 指定のトンネル） | $0 |
 | EC2 常時稼働 | t4g.small 約 $16 | **使う時だけ起動**（`scripts/up.sh` / `down.sh`）＋ 消し忘れ防止の自動停止 | 約 $1 |
@@ -57,7 +57,7 @@
 | 購入方式 | スポット優先（設定でオンデマンドに切替） | 稼働時間が短いため差は小さいが、安い方を既定にする |
 | アクセス | **SSM Session Manager ポートフォワード** | インバウンド全閉・ドメイン不要・TLS 不要（トンネルが暗号化）・追加費用なし |
 | 入口 | Caddy で `/` と `/mcp` をパス振り分け | トンネル 1 本で画面・REST API・MCP をまとめて使える。職場の ALB パスルーティングと同じ考え方 |
-| アウトバウンド | パブリック IPv4 を自動割当（稼働中のみ課金）、SG は 443 のみ | ECR・SSM・CloudWatch への接続に必要。VPC エンドポイント（1 個 約 $7/月〜）より安い |
+| アウトバウンド | パブリック IPv4 を自動割当（稼働中のみ課金）、SG は 443 のみ | ECR・SSM・CloudWatch への接続に必要。VPC エンドポイント（1 個 約 $10/月〜）より安い |
 | DB | PostgreSQL コンテナ + 永続 EBS | RDS 固定費を回避。バックアップは pg_dump（S3）＋ EBS スナップショット |
 | 永続化 | データ専用 EBS を AZ 固定で作成し、起動時にアタッチ | インスタンスを毎回作り直してもデータを保持（[ADR-0002](adr/0002-persistent-data-volume-for-spot.md)） |
 | 秘密情報 | SSM Parameter Store SecureString → ECS の `secrets` で注入 | Secrets Manager の費用を回避 |
@@ -127,7 +127,7 @@ export const config = {
 | パブリック IPv4 | $0.005/h（稼働中のみ） | $0.2 | $3.7 | $3.7 |
 | EBS スナップショット・S3・ECR | 少量 | 約 $0.7 | 約 $0.7 | 約 $0.7 |
 | CloudWatch Logs | $0.76/GB 取込 | 約 $0.1 | 約 $0.3 | 約 $0.3 |
-| **合計** | | **約 $2.5〜3（約 400〜450 円）** | **約 $14（約 2,000 円）** | **約 $24（約 3,700 円）** |
+| **合計** | | **約 $3（約 450 円）** | **約 $14（約 2,000 円）** | **約 $24（約 3,700 円）** |
 
 - PoC は **A** を既定とする。B/C は職場向け試算の参考値
 - Claude Code の利用料は含めない
@@ -142,7 +142,7 @@ export const config = {
 | 監視 | ECS コンテナヘルスチェック。常時稼働ではないため外形監視は行わない |
 | 更新 | GitHub Actions: イメージビルド（arm64）→ ECR push → `cdk deploy`。OIDC で AWS 認証（長期キー不要） |
 | セキュリティ | インバウンド全閉、IMDSv2 必須、SSH 無効、Session Manager の利用は IAM で本人のみに限定、Redmine 管理者は 2 要素認証 |
-| コスト監視 | AWS Budgets で月 $5 / $10 にアラート（消し忘れの検知） |
+| コスト監視 | AWS Budgets で月 $10 にアラート（`infra/config.ts` の `monthlyBudgetUsd`）（消し忘れの検知） |
 
 ## 7. 代替案（比較用）
 

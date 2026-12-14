@@ -4,7 +4,7 @@
 - 日付: 2026-12-13
 
 ## 背景
-要件は「ECS on EC2 で Redmine を構築し、料金は最低価格を目指す」。ALB・NAT Gateway・RDS はそれぞれ月 $15〜45 の固定費があり、小規模利用では EC2 本体より高くつく。
+要件は「ECS on EC2 で Redmine を構築し、料金は最低価格を目指す」。ALB・NAT Gateway・RDS はそれぞれ月 $18〜45 の固定費があり、小規模利用では EC2 本体より高くつく。
 
 ## 決定
 - Public Subnet に EC2（t4g.small, スポット優先）を 1 台置き、ECS タスク（host ネットワーク）で caddy / redmine / postgres を動かす
